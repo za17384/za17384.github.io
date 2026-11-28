@@ -342,7 +342,8 @@
   .orb[data-section="experience"] { left: 66%; right: auto; top: 6%; }
   .orb[data-dir="left"]    { right: 93%; top: 25%; --bob-delay: -2.2s; }
   .orb[data-dir="right"]   { left: calc(var(--H) * 0.678 - 168px); top: 23%; --bob-delay: -4.3s; }
-  .orb[data-dir="about"]    { right: 78%; top: 58%; --bob-delay: -1.9s; }
+  .orb[data-dir="about"]    { right: 104%; top: 14%; --bob-delay: -1.9s; }
+  .orb[data-section="projects"] { right: 74%; left: auto; top: 68%; }
   .orb[data-dir="linkedin"] { right: 136%; top: 12%; --bob-delay: -2.8s; }
   .orb[data-dir="github"]   { right: 136%; top: 29%; --bob-delay: -0.4s; }
 
@@ -2799,25 +2800,6 @@
 
   setState('idle');
   requestAnimationFrame(frame);
-
-  const wideLayout = matchMedia('(min-width: 761px)');
-  let pointHold = 0;
-
-  function pointAtAbout() {
-    if (!wideLayout.matches || reduceMotion || activeSection) return;
-    if (document.body.classList.contains('past-hero')) return;
-    if (shown && shown !== clips.idle && shown !== clips['look-left']) return;
-    show('look-left', { once: true, holdAt: 2.85 });
-    statusEl.textContent = 'Pointing to About Me';
-    clearTimeout(pointHold);
-    pointHold = setTimeout(() => {
-      if (shown === clips['look-left'] && !activeSection) releaseHold();
-    }, 3200);
-  }
-
-  orbs.about.addEventListener('mouseenter', pointAtAbout);
-  setTimeout(pointAtAbout, 1400);
-  setInterval(() => { if (shown === clips.idle) pointAtAbout(); }, 14000);
 })();
 </script>
 </body>
