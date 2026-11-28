@@ -918,6 +918,27 @@
   .c-hint { bottom: 12px; left: 12px; opacity: 0; transition: opacity 0.25s; }
   .carousel:hover .c-hint { opacity: 1; }
 
+  .view-images {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 20px;
+    padding: 10px 16px;
+    border: 1px solid rgba(28, 42, 77, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--navy);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(46, 34, 30, 0.08);
+  }
+
+  .view-images:hover { background: var(--navy); color: #fff; }
+  .view-images:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+
   .proj-tag {
     display: flex;
     align-items: center;
@@ -1452,6 +1473,7 @@
     .panel-wrap { padding: 8px; }
     .panel { border-radius: 28px; }
     .carousel { display: none; }
+    .view-images { display: inline-flex; }
     .sitenav a { padding: 8px 11px; font-size: 12.5px; }
     .sitenav .full { display: none; }
     .sitenav .short { display: inline; }
@@ -1988,6 +2010,7 @@
           <div class="c-pill c-count">1 / ${p.images.length}</div>
           <div class="c-pill c-hint">&#10562; Click to expand &amp; esc to escape</div>
         </div>
+        <button type="button" class="view-images">View images</button>
         <div class="proj-tag">${p.tag}</div>
         <h3 class="proj-title">${p.title}</h3>
         <p class="proj-desc">${p.desc}</p>
@@ -2142,8 +2165,16 @@
         if (Math.abs(diff) > 40) goTo(diff > 0 ? current + 1 : current - 1);
       });
 
+      const sources = () => [...el.querySelectorAll('.c-slide img')].map((i) => i.getAttribute('src'));
+
       el.addEventListener('click', () => {
-        openLightbox([...el.querySelectorAll('.c-slide img')].map((i) => i.src), current);
+        openLightbox(sources(), current);
+      });
+
+      const viewBtn = el.parentElement.querySelector('.view-images');
+      viewBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightbox(sources(), 0);
       });
 
       let io = null;
