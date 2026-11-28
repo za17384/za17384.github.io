@@ -28,7 +28,7 @@
 
   * { box-sizing: border-box; }
 
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 
   html, body {
     margin: 0;
@@ -551,6 +551,90 @@
 
   .hint.gone { opacity: 0; }
 
+  /* ---------- Full-screen sheet ---------- */
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: rgba(206, 198, 194, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s var(--ease);
+  }
+
+  .scrim.on { opacity: 1; pointer-events: auto; }
+
+  .panel-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    padding: 14px;
+    display: flex;
+    pointer-events: none;
+  }
+
+  .panel {
+    pointer-events: auto;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 36px;
+    transform-origin: 0 0;
+    overflow: hidden;
+  }
+
+  .panel.liquid {
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0.4) 100%);
+    backdrop-filter: blur(26px) saturate(1.6) brightness(1.04);
+    -webkit-backdrop-filter: blur(26px) saturate(1.6) brightness(1.04);
+  }
+
+  .panel[hidden] { display: none; }
+
+  .panel-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+    opacity: 0;
+    transition: opacity 0.25s var(--ease);
+  }
+
+  .panel.open .panel-body { opacity: 1; transition: opacity 0.5s var(--ease) 0.35s; }
+
+  .panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px 10px clamp(22px, 4.5vw, 64px);
+  }
+
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .crumb .ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .crumb svg { width: 15px; height: 15px; }
+
   .close {
     margin-left: auto;
     width: 46px;
@@ -569,6 +653,17 @@
   .close:hover { background: rgba(255, 255, 255, 0.8); transform: rotate(90deg); }
   .close:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
   .close svg { width: 18px; height: 18px; }
+
+  .panel-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px clamp(22px, 4.5vw, 64px) 72px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(29, 36, 51, 0.25) transparent;
+  }
 
   /* ---------- Section layout (old-site structure) ---------- */
 
@@ -1122,6 +1217,12 @@
     pointer-events: none;
   }
 
+  /* Pop-up panel (opened from the floating buttons) */
+  body.sheet-open { overflow: hidden; }
+  body.sheet-open .sitenav { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel .resume-preview { height: calc(100vh - 196px); min-height: 520px; }
+  .panel .rv.in { animation-delay: calc(0.22s + var(--i, 0) * 0.07s); }
+
   /* ---------- Lightbox ---------- */
 
   .lightbox {
@@ -1264,7 +1365,7 @@
     .resume-layout,
     .contact-layout { grid-template-columns: 1fr; }
     .contact-layout { min-height: 0; }
-    .resume-preview { height: 70vh; }
+    .resume-preview, .panel .resume-preview { height: 70vh; }
     .sec-head { flex-direction: column; align-items: flex-start; }
   }
 
@@ -1348,6 +1449,8 @@
     }
     .orb.social[data-dir="github"] { color: #1b1f24; }
 
+    .panel-wrap { padding: 8px; }
+    .panel { border-radius: 28px; }
     .c-btn { opacity: 1; }
     .sitenav a { padding: 8px 11px; font-size: 12.5px; }
     .sitenav .full { display: none; }
@@ -1419,7 +1522,7 @@
   </div>
 </main>
 
-<p class="hint" id="hint">Drag a name anywhere, tap it to jump to that section, or click the sorter to watch it work</p>
+<p class="hint" id="hint">Drag a name anywhere, tap it to open, or click the sorter to watch it work</p>
 
 <nav class="dock glass" id="dock" aria-label="Avatar animation">
   <button data-state="idle" class="active" aria-pressed="true">
@@ -1457,6 +1560,22 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg>
   Reset
 </button>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="panel-wrap">
+  <section class="panel liquid" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+    <div class="panel-body">
+      <div class="panel-bar">
+        <div class="crumb"><span class="ico" id="panel-ico"></span><span id="panel-crumb"></span></div>
+        <button class="close" id="panel-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="panel-scroll" id="panel-content"></div>
+    </div>
+  </section>
+</div>
 
 <div class="page" id="page">
   <section class="sec sec--a" id="experience" aria-labelledby="title-experience"><div class="sec-inner" id="mount-experience"></div></section>
@@ -1649,6 +1768,10 @@
   const hint = $('hint');
   const page = $('page');
   const sitenav = $('sitenav');
+  const scrim = $('scrim');
+  const panel = $('panel');
+  const panelContent = $('panel-content');
+  const closeBtn = $('panel-close');
   const toast = $('toast');
   const dock = $('dock');
   const dockButtons = [...dock.querySelectorAll('button')];
@@ -1783,6 +1906,7 @@
     b.className = 'orb liquid';
     b.dataset.dir = sec.dir;
     b.dataset.section = id;
+    b.setAttribute('aria-haspopup', 'dialog');
     b.setAttribute('aria-label', sec.label);
     const name = sec.short
       ? `<span class="label"><span class="full">${sec.label}</span><span class="short">${sec.short}</span></span>`
@@ -1969,8 +2093,11 @@
 
   // ---------- Carousels ----------
 
-  function initCarousels() {
-    for (const el of page.querySelectorAll('[data-carousel]')) {
+  let panelStops = [];
+
+  function initCarousels(container) {
+    const stops = [];
+    for (const el of container.querySelectorAll('[data-carousel]')) {
       const track = el.querySelector('.c-track');
       const slides = el.querySelectorAll('.c-slide');
       const dots = el.querySelector('.c-dots');
@@ -2019,13 +2146,17 @@
         openLightbox([...el.querySelectorAll('.c-slide img')].map((i) => i.src), current);
       });
 
+      let io = null;
       if ('IntersectionObserver' in window) {
-        new IntersectionObserver(([en]) => { inView = en.isIntersecting; restart(); }, { threshold: 0.25 }).observe(el);
+        io = new IntersectionObserver(([en]) => { inView = en.isIntersecting; restart(); }, { threshold: 0.25 });
+        io.observe(el);
       } else {
         inView = true;
         restart();
       }
+      stops.push(() => { inView = false; clearInterval(timer); io?.disconnect(); });
     }
+    return stops;
   }
 
   // ---------- Lightbox ----------
@@ -2044,12 +2175,14 @@
     showLb();
     lightbox.classList.add('open');
     page.inert = true;
+    panel.inert = true;
     $('lb-close').focus({ preventScroll: true });
   }
 
   function closeLightbox() {
     lightbox.classList.remove('open');
     page.inert = false;
+    panel.inert = false;
     lbReturnFocus?.focus?.({ preventScroll: true });
   }
 
@@ -2069,7 +2202,7 @@
 
   // ---------- Copy + toast ----------
 
-  page.addEventListener('click', async (e) => {
+  async function onCopyClick(e) {
     const copyBtn = e.target.closest('.copy');
     if (!copyBtn) return;
     e.preventDefault();
@@ -2080,7 +2213,10 @@
     } catch {
       flash(copyBtn.dataset.copy);
     }
-  });
+  }
+
+  page.addEventListener('click', onCopyClick);
+  panelContent.addEventListener('click', onCopyClick);
 
   let toastTimer = 0;
   function flash(text) {
@@ -2100,10 +2236,6 @@
     document.body.classList.toggle('sheet-open', on);
   }
 
-  function scrollToSection(id) {
-    document.getElementById(id).scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-  }
-
   function openSection(id) {
     if (busy || activeSection) return;
     busy = true;
@@ -2114,12 +2246,7 @@
     statusEl.textContent = sec.status;
     const look = sec.look || sec.dir;
     show(`look-${look}`, { once: true, holdAt: LOOK_HOLD[look] });
-    setTimeout(() => {
-      orbs[id].classList.remove('pointed');
-      scrollToSection(id);
-      busy = false;
-      setTimeout(releaseHold, reduceMotion ? 0 : 450);
-    }, reduceMotion ? 0 : 550);
+    setTimeout(() => morphOpen(id), reduceMotion ? 0 : LOOK_START_MS);
   }
 
   function pullUp(social) {
@@ -2141,11 +2268,81 @@
     else window.open(social.href, '_blank', 'noopener');
   }
 
+  function morphOpen(id) {
+    const sec = SECTIONS[id];
+    const orb = orbs[id];
+    activeSection = id;
+
+    $('panel-ico').innerHTML = svg(id);
+    $('panel-crumb').textContent = sec.label;
+    panelContent.innerHTML = RENDER[id]().replace(/id="title-[a-z]+"/, 'id="panel-title"');
+    panelContent.scrollTop = 0;
+    panelStops = initCarousels(panelContent);
+    panelContent.querySelectorAll('.rv').forEach((el) => el.classList.add('in'));
+
+    panel.hidden = false;
+    scrim.classList.add('on');
+    setBackgroundInert(true);
+
+    const to = panel.getBoundingClientRect();
+    const from = orb.getBoundingClientRect();
+    panel.style.transition = 'none';
+    panel.style.transform = flipTransform(from, to);
+    panel.style.opacity = '0.4';
+    void panel.offsetWidth;
+
+    orb.classList.remove('pointed');
+    orb.classList.add('launched');
+    panel.style.transition = reduceMotion
+      ? 'opacity 0.2s'
+      : 'transform 1.15s cubic-bezier(0.25, 1, 0.3, 1), opacity 0.6s var(--ease)';
+    panel.style.transform = '';
+    panel.style.opacity = '1';
+    panel.classList.add('open');
+    busy = false;
+    setTimeout(() => closeBtn.focus({ preventScroll: true }), 120);
+  }
+
+  function closeSection() {
+    if (!activeSection || busy) return;
+    busy = true;
+    releaseHold();
+    const orb = orbs[activeSection];
+    const to = panel.getBoundingClientRect();
+    orb.classList.remove('launched');
+    const from = orb.getBoundingClientRect();
+
+    panel.classList.remove('open');
+    scrim.classList.remove('on');
+    panel.style.transition = reduceMotion
+      ? 'opacity 0.2s'
+      : 'transform 0.46s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.42s var(--ease)';
+    panel.style.transform = reduceMotion ? '' : flipTransform(from, to);
+    panel.style.opacity = '0';
+
+    setTimeout(() => {
+      panelStops.forEach((stop) => stop());
+      panelStops = [];
+      panel.hidden = true;
+      panelContent.innerHTML = '';
+      panel.style.transform = '';
+      panel.style.transition = '';
+      setBackgroundInert(false);
+      if (!oneShot) statusEl.textContent = STATUS[state];
+      orb.focus({ preventScroll: true });
+      activeSection = null;
+      busy = false;
+    }, reduceMotion ? 200 : 470);
+  }
+
   function flipTransform(from, to) {
     const sx = from.width / to.width;
     const sy = from.height / to.height;
     return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`;
   }
+
+  closeBtn.addEventListener('click', closeSection);
+  scrim.addEventListener('click', closeSection);
 
   // ---------- Sorter demo video ----------
 
@@ -2422,6 +2619,9 @@
       else if (e.key === 'Tab') trapFocus(e, videoCard);
       return;
     }
+    if (!activeSection) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeSection(); }
+    else if (e.key === 'Tab') trapFocus(e, panel);
   });
 
   // ---------- Cursor tilt ----------
@@ -2459,7 +2659,7 @@
   for (const id of ['experience', 'projects', 'resume', 'contact']) {
     $('mount-' + id).innerHTML = RENDER[id]();
   }
-  initCarousels();
+  initCarousels(page);
 
   const hero = $('top');
   const sorterVideo = sorter.querySelector('video');
